@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = savedTheme === "light" || savedTheme === "dark" ? savedTheme : "light dark";
+    } catch {
+      document.querySelector('meta[name="color-scheme"]').content = "light dark";
+    }
+  </script>
+  <title>html-create — Data Package to Static Bootstrap CRUD UI</title>
+  <meta name="description" content="Minimal CLI and HTML-as-JSON generator powered by json-to-html-zero that reads ./datapackage.json and writes ./public/ for a single named resource.">
+  <style>
+    :root {
+      --bg-light: #f8fafc;
+      --bg-dark: #0b1120;
+      --surface-light: #ffffff;
+      --surface-dark: #111827;
+      --surface-alt-light: #f1f5f9;
+      --surface-alt-dark: #1e293b;
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --muted-light: #475569;
+      --muted-dark: #cbd5e1;
+      --border-light: #cbd5e1;
+      --border-dark: #334155;
+      --accent-light: #0b57d0;
+      --accent-dark: #60a5fa;
+      --accent-contrast-light: #ffffff;
+      --accent-contrast-dark: #0b1120;
+      --code-bg-light: #0f172a;
+      --code-bg-dark: #020617;
+      --code-text: #e2e8f0;
+      --ok-light: #0f5132;
+      --ok-bg-light: #d1e7dd;
+      --ok-dark: #86efac;
+      --ok-bg-dark: #052e16;
+
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --accent: var(--accent-light);
+      --accent-contrast: var(--accent-contrast-light);
+      --code-bg: var(--code-bg-light);
+      --ok: var(--ok-light);
+      --ok-bg: var(--ok-bg-light);
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --accent: var(--accent-dark);
+        --accent-contrast: var(--accent-contrast-dark);
+        --code-bg: var(--code-bg-dark);
+        --ok: var(--ok-dark);
+        --ok-bg: var(--ok-bg-dark);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+        --code-bg: light-dark(var(--code-bg-light), var(--code-bg-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --ok-bg: light-dark(var(--ok-bg-light), var(--ok-bg-dark));
+      }
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --bg: Canvas;
+        --surface: Canvas;
+        --surface-alt: Canvas;
+        --text: CanvasText;
+        --muted: CanvasText;
+        --border: CanvasText;
+        --accent: LinkText;
+        --accent-contrast: Canvas;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    h1, h2, h3 {
+      line-height: 1.25;
+      text-wrap: balance;
+      margin-top: 0;
+    }
+
+    p, li {
+      text-wrap: pretty;
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.2em;
+    }
+
+    :where(a, button, summary):focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .skip-link:focus {
+      position: fixed;
+      top: 0.75rem;
+      left: 0.75rem;
+      z-index: 100;
+      width: auto;
+      height: auto;
+      clip-path: none;
+      padding: 0.65rem 1rem;
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-radius: 0.5rem;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand-badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid currentColor;
+    }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .header-nav a {
+      font-weight: 500;
+      text-decoration: none;
+      padding: 0.25rem 0.1rem;
+    }
+
+    .header-nav a:hover {
+      text-decoration: underline;
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-block-size: 2.25rem;
+      min-inline-size: 2.25rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-icon-light { display: inline; }
+    .theme-icon-dark { display: none; }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-light {
+        display: none;
+      }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-dark {
+        display: inline;
+      }
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-light {
+      display: none;
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-dark {
+      display: inline;
+    }
+
+    .page-grid {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+      display: grid;
+      grid-template-columns: 14rem minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 5rem;
+      padding: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+    }
+
+    .toc-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+      font-weight: 700;
+    }
+
+    .toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    .toc a {
+      text-decoration: none;
+      font-size: 0.92rem;
+      display: block;
+      padding: 0.15rem 0;
+    }
+
+    .toc a:hover {
+      text-decoration: underline;
+    }
+
+    main {
+      display: grid;
+      gap: 2.25rem;
+      min-width: 0;
+    }
+
+    .hero {
+      padding: 2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.9rem, 3vw, 2.5rem);
+      margin-bottom: 0.75rem;
+    }
+
+    .hero p {
+      font-size: 1.06rem;
+      color: var(--muted);
+      max-width: 44rem;
+      margin: 0 0 1.4rem;
+    }
+
+    .cta-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-block-size: 2.5rem;
+      padding: 0.55rem 1rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+    }
+
+    section.card {
+      padding: 1.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+    }
+
+    section.card h2 {
+      font-size: 1.4rem;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feature-grid {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+      gap: 1rem;
+    }
+
+    .feature-grid li {
+      padding: 1rem;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+    }
+
+    .feature-grid strong {
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    .code-wrap {
+      position: relative;
+      margin: 0.85rem 0 1.15rem;
+    }
+
+    pre {
+      margin: 0;
+      padding: 1rem 1.1rem;
+      padding-right: 4.5rem;
+      overflow-x: auto;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color-scheme: dark;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    :not(pre) > code {
+      background: var(--surface-alt);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.3rem;
+      font-size: 0.9em;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.55rem;
+      right: 0.55rem;
+      min-block-size: 2rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 0.4rem;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.5rem 0;
+      font-size: 0.95rem;
+    }
+
+    caption {
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1.5rem 1.25rem;
+    }
+
+    .footer-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .footer-inner ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 52rem) {
+      .page-grid {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+      }
+      .toc {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link visually-hidden" href="#content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#content">
+        <span>html-create</span>
+        <span class="brand-badge">v1.3.1</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <ul>
+          <li><a href="https://www.npmjs.com/package/html-create">npm</a></li>
+          <li><a href="https://github.com/keshavsoft/html-create">GitHub</a></li>
+          <li><a href="https://keshavsoft.github.io/datapackage-to-openapi/">datapackage-to-openapi</a></li>
+          <li><a href="https://keshavsoft.github.io/openapi-simple/">openapi-simple</a></li>
+        </ul>
+        <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle color theme">
+          <span class="theme-icon-light" aria-hidden="true">&#9790; Dark</span>
+          <span class="theme-icon-dark" aria-hidden="true">&#9728; Light</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page-grid">
+    <aside class="toc" aria-label="On this page">
+      <div class="toc-title">On this page</div>
+      <nav aria-label="Page sections">
+        <ul>
+          <li><a href="#why">Why html-create</a></li>
+          <li><a href="#pipeline">Full pipeline</a></li>
+          <li><a href="#usage">npx usage</a></li>
+          <li><a href="#checks">4-step checks</a></li>
+          <li><a href="#output">Generated public/</a></li>
+          <li><a href="#api">Programmatic API</a></li>
+          <li><a href="#layout">Repo layout</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <main>
+      <div class="hero">
+        <h1 id="content" tabindex="-1">From <code>datapackage.json</code> to a working <code>./public/</code> CRUD UI</h1>
+        <p>Powered by <a href="https://keshavsoft.github.io/json-to-html-zero/"><code>json-to-html-zero</code></a>. Pass one resource <code>&lt;name&gt;</code> — no flags — and get static HTML compiled from JSON shells, ready-made JS boilerplate, and a fixed responsive stylesheet.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#usage">npx Quick Start</a>
+          <a class="btn" href="https://www.npmjs.com/package/html-create">npm</a>
+          <a class="btn" href="https://github.com/keshavsoft/html-create">GitHub</a>
+          <a class="btn" href="https://keshavsoft.github.io/datapackage-to-openapi/">Pair with datapackage-to-openapi</a>
+        </div>
+      </div>
+
+      <section class="card" id="why">
+        <h2>Why html-create</h2>
+        <ul class="feature-grid">
+          <li>
+            <strong>HTML as JSON</strong>
+            Compiles generic <code>create.json</code> and <code>show.json</code> shells with <a href="https://www.npmjs.com/package/json-to-html-zero"><code>json-to-html-zero</code></a>.
+          </li>
+          <li>
+            <strong>Zero flags, one argument</strong>
+            Run <code>npx html-create &lt;name&gt;</code>. Reads <code>./datapackage.json</code>, writes <code>./public/</code>.
+          </li>
+          <li>
+            <strong>Fixed CSS &amp; JS boilerplate</strong>
+            <code>style.css</code> uses <code>attr(data-label)</code>; JS receives <code>const RESOURCE = ...;</code> with zero hardcoded table names.
+          </li>
+          <li>
+            <strong>Safe by default</strong>
+            Stops if <code>./public/</code> already exists so custom edits are never overwritten.
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" id="pipeline">
+        <h2>The KeshavSoft data-to-app pipeline</h2>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>datapackage.json  (single source of truth)
+  ├── npx datapackage-to-openapi &lt;name&gt;  →  ./openapi3.json
+  └── npx html-create &lt;name&gt;             →  ./public/
+                                              └── served with openapi-simple</code></pre>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption>Companion packages and links</caption>
+            <thead>
+              <tr>
+                <th scope="col">Package</th>
+                <th scope="col">Role</th>
+                <th scope="col">Links</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong><code>html-create</code></strong></td>
+                <td><code>datapackage.json</code> + <code>&lt;name&gt;</code> → <code>public/</code> CRUD UI</td>
+                <td><a href="https://keshavsoft.github.io/html-create/">Docs</a> · <a href="https://www.npmjs.com/package/html-create">npm</a> · <a href="https://github.com/keshavsoft/html-create">GitHub</a></td>
+              </tr>
+              <tr>
+                <td><strong><code>datapackage-to-openapi</code></strong></td>
+                <td><code>datapackage.json</code> + <code>&lt;name&gt;</code> → <code>openapi3.json</code></td>
+                <td><a href="https://keshavsoft.github.io/datapackage-to-openapi/">Docs</a> · <a href="https://www.npmjs.com/package/datapackage-to-openapi">npm</a> · <a href="https://github.com/keshavsoft/datapackage-to-openapi">GitHub</a></td>
+              </tr>
+              <tr>
+                <td><strong><code>openapi-simple</code></strong></td>
+                <td>Serves <code>openapi3.json</code> as validated JSON-file CRUD API</td>
+                <td><a href="https://keshavsoft.github.io/openapi-simple/">Docs</a> · <a href="https://www.npmjs.com/package/openapi-simple">npm</a> · <a href="https://github.com/keshavsoft/openapi-simple">GitHub</a></td>
+              </tr>
+              <tr>
+                <td><strong><code>json-to-html-zero</code></strong></td>
+                <td>Zero-dependency HTML-as-JSON compiler used internally</td>
+                <td><a href="https://keshavsoft.github.io/json-to-html-zero/">Docs</a> · <a href="https://www.npmjs.com/package/json-to-html-zero">npm</a> · <a href="https://github.com/keshavsoft/json-to-html-zero">GitHub</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="usage">
+        <h2>npx usage</h2>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code># Show usage and checks
+npx html-create
+
+# Generate ./public/ for resource "vouchers"
+npx html-create vouchers
+
+# Generate ./public/ for resource "voucherLines"
+npx html-create voucherLines</code></pre>
+        </div>
+      </section>
+
+      <section class="card" id="checks">
+        <h2>Checks performed (in order)</h2>
+        <ol>
+          <li><strong>Existing output check:</strong> stops if <code>./public/</code> already exists (asks you to delete it first, exits with code <code>1</code>).</li>
+          <li><strong>Input &amp; JSON check:</strong> stops with a clear one-line error if <code>./datapackage.json</code> is missing or invalid JSON.</li>
+          <li><strong>Resource lookup:</strong> runs <code>resources.find(item =&gt; item?.name === name)</code> and lists available resource names if not found.</li>
+          <li><strong>Generate <code>./public/</code>:</strong> compiles static HTML via <code>json-to-html-zero</code>, prepends <code>const RESOURCE = ...;</code> to JS boilerplate, and copies fixed <code>style.css</code>.</li>
+        </ol>
+      </section>
+
+      <section class="card" id="output">
+        <h2>What gets generated (<code>./public/</code>)</h2>
+        <div class="table-scroll">
+          <table>
+            <caption>Five output files inside <code>./public/</code></caption>
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">How it is built</th>
+                <th scope="col">Role</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>show.html</code></td>
+                <td>Fixed <code>show.json</code> + generated <code>&lt;thead&gt;</code> (empty <code>&lt;tbody&gt;</code>)</td>
+                <td>List view compiled with <code>json-to-html-zero</code></td>
+              </tr>
+              <tr>
+                <td><code>show.js</code></td>
+                <td><code>const RESOURCE = ...;</code> + fixed <code>show.js</code></td>
+                <td>Fetches <code>/api/v1/&lt;name&gt;</code>, renders rows, handles <code>&lt;dialog&gt;</code> delete</td>
+              </tr>
+              <tr>
+                <td><code>create.html</code></td>
+                <td>Fixed <code>create.json</code> + generated field JSON nodes</td>
+                <td>Create / edit form compiled with <code>json-to-html-zero</code></td>
+              </tr>
+              <tr>
+                <td><code>create.js</code></td>
+                <td><code>const RESOURCE = ...;</code> + fixed <code>create.js</code></td>
+                <td>ARIA validation, <code>POST</code> create, <code>PATCH</code> edit via <code>?id=</code></td>
+              </tr>
+              <tr>
+                <td><code>style.css</code></td>
+                <td>Copied verbatim (fixed file)</td>
+                <td>Container-query stacked table, validation states, modal scroll lock</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption>Field type mapping (primary-key fields skipped)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Table Schema <code>type</code></th>
+                <th scope="col">HTML control</th>
+                <th scope="col">Client JS handling</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><code>string</code></td><td><code>&lt;input type="text"&gt;</code> (+ <code>minlength</code>)</td><td>Trimmed string</td></tr>
+              <tr><td><code>date</code></td><td><code>&lt;input type="date"&gt;</code></td><td><code>YYYY-MM-DD</code> string</td></tr>
+              <tr><td><code>number</code></td><td><code>&lt;input type="number" step="any"&gt;</code></td><td>Coerced with <code>Number(...)</code></td></tr>
+              <tr><td><code>integer</code></td><td><code>&lt;input type="number" step="1"&gt;</code></td><td>Coerced with <code>Number(...)</code></td></tr>
+              <tr><td><code>boolean</code></td><td><code>&lt;input type="checkbox"&gt;</code></td><td><code>true</code> / <code>false</code> (shown as <code>Yes</code> / <code>No</code>)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" id="api">
+        <h2>Programmatic API</h2>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>import { findResource, renderPage, generatePublic } from "html-create";
+
+const resource = findResource(datapackage, "vouchers");
+const createHtml = renderPage("create", resource);
+const showHtml = renderPage("show", resource);
+
+const result = await generatePublic({
+  resourceName: "vouchers",
+  cwd: process.cwd()
+});
+console.log(result.created, result.skipped);</code></pre>
+        </div>
+      </section>
+
+      <section class="card" id="layout">
+        <h2>Package layout</h2>
+        <div class="code-wrap">
+          <button type="button" class="copy-btn" data-copy>Copy</button>
+          <pre><code>html-create/
+├── bin/cli.js                  # npx html-create &lt;name&gt;
+├── docs/index.html             # GitHub Pages docs
+├── src/
+│   ├── index.js                # Re-exports ./v3/index.js
+│   ├── v1/                     # Previous version (untouched)
+│   ├── v2/                     # Previous version (untouched)
+│   └── v3/
+│       ├── index.js            # findResource, renderPage, generatePublic
+│       └── templates/          # create.json, show.json, create.js, show.js, style.css
+└── test/
+    ├── fixtures/datapackage.json
+    ├── v1.test.js
+    ├── v2.test.js
+    └── v3.test.js</code></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>MIT License &copy; <a href="https://github.com/keshavsoft">KeshavSoft</a></p>
+      <nav aria-label="Footer">
+        <ul>
+          <li><a href="https://keshavsoft.github.io/html-create/">Docs</a></li>
+          <li><a href="https://www.npmjs.com/package/html-create">npm</a></li>
+          <li><a href="https://github.com/keshavsoft/html-create">GitHub</a></li>
+          <li><a href="https://github.com/keshavsoft/html-create/issues">Issues</a></li>
+        </ul>
+      </nav>
+    </div>
+  </footer>
+
+  <div id="live-status" class="visually-hidden" aria-live="polite"></div>
+
+  <script>
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    const toggleBtn = document.getElementById("theme-toggle");
+    const liveStatus = document.getElementById("live-status");
+    const darkMedia = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function currentRenderedScheme() {
+      if (meta.content === "dark" || meta.content === "light") return meta.content;
+      return darkMedia.matches ? "dark" : "light";
+    }
+
+    function applyStoredScheme(value) {
+      meta.content = value === "dark" || value === "light" ? value : "light dark";
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      const systemScheme = darkMedia.matches ? "dark" : "light";
+      const target = currentRenderedScheme() === "dark" ? "light" : "dark";
+      try {
+        if (target === systemScheme) {
+          localStorage.removeItem("color-scheme");
+          applyStoredScheme("light dark");
+        } else {
+          localStorage.setItem("color-scheme", target);
+          applyStoredScheme(target);
+        }
+      } catch {
+        applyStoredScheme(target);
+      }
+      liveStatus.textContent = `Switched to ${target} theme.`;
+    });
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === "color-scheme") applyStoredScheme(event.newValue);
+    });
+
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.addEventListener("click", async () => {
+        const code = button.nextElementSibling?.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(code);
+          button.textContent = "Copied";
+          liveStatus.textContent = "Code snippet copied to clipboard.";
+          setTimeout(() => { button.textContent = "Copy"; }, 1800);
+        } catch {
+          button.textContent = "Failed";
+          liveStatus.textContent = "Unable to copy code snippet.";
+          setTimeout(() => { button.textContent = "Copy"; }, 1800);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
