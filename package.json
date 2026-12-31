@@ -1,0 +1,41 @@
+{
+  "name": "html-create",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI and HTML-as-JSON library that writes static Bootstrap 5 create.html and show.html pages into process.cwd().",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "frontend-html-only": "./bin/cli.js"
+  },
+  "files": [
+    "src",
+    "bin",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/v1.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "json-to-html-zero": "^1.3.3"
+  },
+  "keywords": [
+    "html",
+    "json-to-html",
+    "static-html",
+    "bootstrap5",
+    "cli",
+    "npx",
+    "keshavsoft"
+  ],
+  "author": "KeshavSoft",
+  "license": "MIT"
+}
