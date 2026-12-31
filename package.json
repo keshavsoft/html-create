@@ -1,7 +1,7 @@
 {
   "name": "html-create",
-  "version": "1.2.1",
-  "description": "Minimal CLI and HTML-as-JSON library powered by json-to-html-zero that writes static Bootstrap 5 create.html and show.html pages into process.cwd().",
+  "version": "1.3.1",
+  "description": "Minimal CLI and HTML-as-JSON generator powered by json-to-html-zero that reads ./datapackage.json and writes ./public/ (create.html, create.js, show.html, show.js, style.css) for a single named resource.",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
@@ -19,7 +19,7 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/v2.test.js"
+    "test": "node --test test/v3.test.js"
   },
   "engines": {
     "node": ">=20"
@@ -39,6 +39,7 @@
     "html-create",
     "html",
     "json-to-html",
+    "datapackage",
     "static-html",
     "bootstrap5",
     "cli",

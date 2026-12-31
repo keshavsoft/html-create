@@ -1,28 +1,35 @@
 #!/usr/bin/env node
-import { HELP_TEXT, generatePages } from "../src/index.js";
+import { DEFAULT_OUTPUT_DIR, HELP_TEXT, generatePublic } from "../src/index.js";
 
 async function main() {
-    const args = process.argv.slice(2);
-    if (args.length === 0 || args[0] === "help" || args.includes("-h") || args.includes("--help")) {
-        console.log(HELP_TEXT);
-        return;
-    }
+  const args = process.argv.slice(2);
+  if (args.length === 0) {
+    console.log(HELP_TEXT);
+    return;
+  }
 
-    const force = args.includes("--force");
-    const targets = args.filter((arg) => !arg.startsWith("-"));
-    const unknownFlags = args.filter((arg) => arg.startsWith("-") && arg !== "--force");
-    if (unknownFlags.length > 0) {
-        throw new Error(`Unknown flag(s): ${unknownFlags.join(", ")}`);
-    }
+  if (args.length > 1) {
+    throw new Error(`Expected exactly one argument: <name>. Got: ${args.join(" ")}`);
+  }
 
-    const result = await generatePages({ targets, cwd: process.cwd(), force });
+  const resourceName = args[0];
+  if (resourceName.startsWith("-")) {
+    throw new Error("Flags are not supported. Pass a single resource <name>.");
+  }
 
-    for (const file of result.created) console.log(`created ${file}`);
-    for (const file of result.skipped) console.log(`skipped ${file} (use --force to overwrite)`);
+  const result = await generatePublic({ resourceName, cwd: process.cwd() });
+
+  if (result.skipped.length > 0) {
+    console.error(`${DEFAULT_OUTPUT_DIR}/ already exists. Delete it first.`);
+    process.exitCode = 1;
+    return;
+  }
+
+  for (const file of result.created) console.log(`created ${file}`);
 }
 
 main().catch((error) => {
-    console.error(`Error: ${error.message}\n`);
-    console.error(HELP_TEXT);
-    process.exitCode = 1;
+  console.error(`Error: ${error.message}\n`);
+  console.error(HELP_TEXT);
+  process.exitCode = 1;
 });

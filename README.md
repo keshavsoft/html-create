@@ -1,54 +1,46 @@
 # html-create
 
-Minimal CLI and HTML-as-JSON package powered by [`json-to-html-zero`](https://www.npmjs.com/package/json-to-html-zero) (which has 0 dependencies).
+Minimal CLI and HTML-as-JSON generator powered by [`json-to-html-zero`](https://www.npmjs.com/package/json-to-html-zero).
 
-HTML lives inside `src/v2/pages/` as **pure JSON data** (no template strings, no JSDOM, no runtime JavaScript). Running `npx html-create` compiles the JSON tree in memory with `json-to-html-zero` and writes static Bootstrap 5 `.html` files straight into `process.cwd()`.
-
-Only **`create`** and **`show`** are valid pages (use **`all`** to generate both).
+Reads `./datapackage.json` from `process.cwd()`, finds the single named resource in `resources[]`, and generates `./public/` (`show.html`, `show.js`, `create.html`, `create.js`, `style.css`).
 
 ## `npx` Usage
 
+No flags — pass a single resource `<name>`:
+
 ```bash
-# Show help (also default when no args are given)
+# Show usage
 npx html-create
-npx html-create help
-npx html-create --help
 
-# Write create.html into the current directory
-npx html-create create
+# Reads ./datapackage.json, finds "vouchers", writes ./public/
+npx html-create vouchers
 
-# Write show.html into the current directory
-npx html-create show
-
-# Write both in one command
-npx html-create create show
-npx html-create all
-
-# Overwrite existing files
-npx html-create all --force
+# Works for any resource name in resources[]
+npx html-create voucherLines
 ```
 
-Existing files are **skipped** by default unless `--force` is passed.
+Checks performed in order:
+1. If `./public/` already exists, stops and asks you to delete it first.
+2. If `./datapackage.json` is missing or invalid JSON, prints a clear error.
+3. Uses `resources.find(item => item.name === name)` — if not found, lists the available resource names.
+4. Builds form/table JSON nodes from `schema.fields`, compiles static HTML via `json-to-html-zero`, writes JS boilerplate prefixed with `const RESOURCE = ...`, and copies fixed `style.css` into `./public/`.
 
 ## Programmatic API
 
-`package.json` exports only `"."`, and `src/index.js` always re-exports the highest version (`./v2/index.js`):
+`package.json` exports `"."`, and `src/index.js` re-exports the highest version (`./v3/index.js`):
 
 ```js
-import { PAGE_NAMES, HELP_TEXT, pages, renderPage, generatePages, buildHtml } from "html-create";
+import { findResource, renderPage, generatePublic } from "html-create";
 
-// Render a single page to an HTML5 string
-const html = renderPage("show", {
-  columns: [{ columnName: "patientName" }, { columnName: "mobile" }]
-});
+const resource = findResource(datapackage, "vouchers");
+const createHtml = renderPage("create", resource);
+const showHtml = renderPage("show", resource);
 
-// Write selected pages into any directory
-const result = await generatePages({
-  targets: ["create", "show"],
-  cwd: process.cwd(),
-  force: false
+const result = await generatePublic({
+  resourceName: "vouchers",
+  cwd: process.cwd()
 });
-console.log(result); // { created: ["create.html", "show.html"], skipped: [] }
+console.log(result.created, result.skipped);
 ```
 
 ## Layout
@@ -56,16 +48,20 @@ console.log(result); // { created: ["create.html", "show.html"], skipped: [] }
 ```text
 html-create/
 ├── bin/
-│   └── cli.js              # npx html-create entrypoint
+│   └── cli.js                  # npx html-create <name>
 ├── src/
-│   ├── index.js            # Exports highest version only (./v2/index.js)
-│   ├── v1/                 # Previous version (kept untouched)
-│   └── v2/
-│       ├── index.js        # Public API: PAGE_NAMES, HELP_TEXT, pages, buildHtml, renderPage, generatePages
-│       └── pages/          # Pure HTML-as-JSON data (create.json, show.json, columns.json)
+│   ├── index.js                # Re-exports highest version (./v3/index.js)
+│   ├── v1/                     # Previous version (untouched)
+│   ├── v2/                     # Previous version (untouched)
+│   └── v3/
+│       ├── index.js            # Public API & resource-to-JSON builders
+│       └── templates/          # Fixed shells (create.json, show.json), style.css, create.js, show.js
 └── test/
+    ├── fixtures/
+    │   └── datapackage.json
     ├── v1.test.js
-    └── v2.test.js          # v2 API, bin check, help text, and CLI tests
+    ├── v2.test.js
+    └── v3.test.js              # v3 checks for package, validation, rendering, and CLI
 ```
 
 ## Tests
