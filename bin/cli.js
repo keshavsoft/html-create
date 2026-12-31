@@ -1,28 +1,10 @@
 #!/usr/bin/env node
-import { PAGE_NAMES, generatePages } from "../src/index.js";
-
-const HELP_TEXT = `Usage: frontend-html-only <page...> [--force]
-
-Pages:
-  create        Write create.html into the current directory
-  show          Write show.html into the current directory
-  all           Write all pages (create.html and show.html)
-
-Flags:
-  --force       Overwrite existing HTML files
-  -h, --help    Show this help message
-
-Examples:
-  npx frontend-html-only create
-  npx frontend-html-only show
-  npx frontend-html-only create show
-  npx frontend-html-only all --force
-`;
+import { HELP_TEXT, generatePages } from "../src/index.js";
 
 async function main() {
     const args = process.argv.slice(2);
-    if (args.length === 0 || args.includes("-h") || args.includes("--help")) {
-        console.log(HELP_TEXT.trimEnd());
+    if (args.length === 0 || args[0] === "help" || args.includes("-h") || args.includes("--help")) {
+        console.log(HELP_TEXT);
         return;
     }
 
@@ -40,7 +22,7 @@ async function main() {
 }
 
 main().catch((error) => {
-    console.error(`Error: ${error.message}`);
-    console.error(`Valid pages: ${PAGE_NAMES.join(", ")}, all`);
+    console.error(`Error: ${error.message}\n`);
+    console.error(HELP_TEXT);
     process.exitCode = 1;
 });
