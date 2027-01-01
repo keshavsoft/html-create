@@ -1,6 +1,6 @@
 {
   "name": "html-create",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "description": "Minimal CLI and HTML-as-JSON generator powered by json-to-html-zero that reads ./datapackage.json and writes ./public/ (create.html, create.js, show.html, show.js, style.css) for a single named resource.",
   "type": "module",
   "main": "./src/index.js",
