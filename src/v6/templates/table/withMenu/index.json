@@ -58,6 +58,9 @@
       "children": [
         {
           "tagName": "header",
+          "attributes": {
+            "id": "headerId"
+          },
           "children": [
             {
               "tagName": "nav",
@@ -194,7 +197,7 @@
           "tagName": "script",
           "attributes": {
             "type": "module",
-            "src": "./index.js"
+            "src": "./js/index.js"
           }
         }
       ]
